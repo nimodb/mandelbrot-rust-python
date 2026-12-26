@@ -198,7 +198,7 @@ Measured with `scripts/benchmark.py` on an AMD Ryzen 7 260 (8 cores, 16 threads,
 | Rust (all cores) -> NumPy array            |           3.2 ms |  473.4x |           24.9 ms |  517.7x |
 | Rust (all cores) + shortcut -> NumPy array |           1.1 ms | 1378.5x |            3.3 ms | 3959.5x |
 
-Run `python scripts/benchmark.py` for the first column and `python scripts/benchmark.py --max-iter 1000` for the second. The times change a little from run to run, and more on other computers or on battery.
+Run `python scripts/benchmark.py` for the first column and `python scripts/benchmark.py --max-iter 1000` for the second. Add `--markdown` to print a table in the format above. The times change a little from run to run, and more on other computers or on battery.
 
 <details>
 <summary>What the numbers mean</summary>
@@ -262,7 +262,7 @@ Tools:
 | `draw.py` | Saves an image as PNG (see [Draw an image](#draw-an-image)) |
 | `zoom.py` | Interactive zoom in a window (see [Interactive zoom](#interactive-zoom)) |
 | `coloring.py` | Turns escape counts into colors; used by `draw.py` and `zoom.py` |
-| `benchmark.py` | Measures the Rust, NumPy and pure Python versions and prints a table (`--n-cols`, `--max-iter`, `--repeats`) |
+| `benchmark.py` | Measures the Rust, NumPy and pure Python versions and prints a table (`--n-cols`, `--max-iter`, `--repeats`, `--markdown`) |
 | `mandel_py.py` | The computation in pure Python; run it directly to compare it with the Rust module |
 | `mandel_np.py` | The computation with NumPy, each step on all pixels at once; run it directly to compare it with the Rust module |
 
