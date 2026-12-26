@@ -9,7 +9,7 @@ def to_rgba(counts, max_iter, cmap_name="magma"):
     """Colors for an array of escape counts, as RGBA bytes (n_rows x n_cols x 4).
 
     Points inside the set (count == max_iter) are black. For other points color comes from log(count).
-    Color escape starts at -1, below log(1) = 1, so count 1 is dark purple and not black.
+    The color scale starts at -1, below log(1) = 0, so count 1 is dark purple and not black.
     """
     inside = counts == max_iter
     # hide inside points; colormap gives hidden points its "bad" color

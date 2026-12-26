@@ -51,7 +51,7 @@ class ZoomViewer:
             spancoords="pixels",
             useblit=True,
         )
-        # key "b" goes back to perv view
+        # "b" goes back one view, "0" shows the whole set
         self.fig.canvas.mpl_connect("key_press_event", self.on_key)
 
     def request(self, window, max_iter):
@@ -71,10 +71,19 @@ class ZoomViewer:
         self.display(rgba, window, max_iter, elapsed)
 
     def on_key(self, event: KeyEvent):
-        """called my matplotlib for every key press in window"""
-        if event.key == "b" and self.history and self.pending is None:
-            rgba, window, max_iter, elapsed = self.history.pop()
-            self.display(rgba, window, max_iter, elapsed)
+        """Called by Matplotlib for every key press in the window."""
+        if self.pending is not None or not self.history:
+            return
+        if event.key == "b":
+            self.display(*self.history.pop())
+        elif event.key == "0" and self.window != START_WINDOW:
+            self.remember_view()
+            # the first view is always at the bottom of the history
+            self.display(*self.history[0])
+
+    def remember_view(self):
+        """Saves the current view, so that key "b" can return to it."""
+        self.history.append((self.rgba, self.window, self.max_iter, self.elapsed))
 
     def display(self, rgba, window, max_iter, elapsed):
         """Shows image rgba for window = (x_min, x_max, y_min, y_max)."""
@@ -131,7 +140,7 @@ class ZoomViewer:
         zoom = (START_WINDOW[1] - START_WINDOW[0]) / width
         max_iter = round(START_MAX_ITER * (1 + math.log10(zoom)))
         # remember current view, then show the new one
-        self.history.append((self.rgba, self.window, self.max_iter, self.elapsed))
+        self.remember_view()
         self.request(window, max_iter)
 
 

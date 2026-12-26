@@ -1,3 +1,5 @@
+"""Prints the escape counts for five points with a limit of 100 iterations."""
+
 import mandel_rs
 
 points = [

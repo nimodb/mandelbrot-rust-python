@@ -1,3 +1,5 @@
+"""Prints escape counts for three short rows, then draws the set as text row by row."""
+
 import mandel_rs
 
 MAX_ITER = 100

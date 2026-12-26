@@ -1,3 +1,5 @@
+"""Shows the first four steps of the Mandelbrot iteration for c = 1 and c = i."""
+
 import mandel_rs
 
 for c in [(1.0, 0.0), (0.0, 1.0)]:

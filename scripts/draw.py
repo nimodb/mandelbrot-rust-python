@@ -1,3 +1,5 @@
+"""Saves an image of the Mandelbrot set as a PNG file."""
+
 import argparse
 from pathlib import Path
 
@@ -59,6 +61,10 @@ parser.add_argument(
 args = parser.parse_args()
 if args.x_min >= args.x_max or args.y_min >= args.y_max:
     parser.error("x-min must be smaller than x-max, and y-min smaller than y-max")
+if args.n_cols < 1:
+    parser.error("n-cols must be at least 1")
+if args.max_iter < 1:
+    parser.error("max-iter must be at least 1")
 if args.cmap not in matplotlib.colormaps:
     parser.error(
         f"unknown colormap {args.cmap!r}: not a matplotlib colormap "
@@ -66,8 +72,11 @@ if args.cmap not in matplotlib.colormaps:
     )
 
 
-# same scale left-right and up-down, so the picture is not stretched
-n_rows = round(args.n_cols * (args.y_max - args.y_min) / (args.x_max - args.x_min))
+# same scale left-right and up-down, so the picture is not stretched;
+# at least 1 row, so a very flat window still gives an image
+n_rows = max(
+    1, round(args.n_cols * (args.y_max - args.y_min) / (args.x_max - args.x_min))
+)
 
 if args.smooth:
     # fractional counts (f64), for colors without bands

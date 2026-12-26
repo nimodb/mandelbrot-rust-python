@@ -1,3 +1,5 @@
+"""Uses image_counts to print counts for a 4 by 3 image, then draw the set as text."""
+
 import mandel_rs
 
 MAX_ITER = 100

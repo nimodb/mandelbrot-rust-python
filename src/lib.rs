@@ -4,12 +4,12 @@ use pyo3::prelude::*;
 #[pymodule]
 mod mandel_rs {
     use numpy::ndarray::Array2;
-    use numpy::{IntoPyArray, PyArray2};
+    use numpy::{Element, IntoPyArray, PyArray2};
     use pyo3::prelude::*;
     use rayon::prelude::*;
 
-    /// One Step of the rule z = z*z + c
-    /// z = zx + zy*i and c = cx + cy*i, each store as two f64 numbers.
+    /// One step of the rule z = z*z + c
+    /// z = zx + zy*i and c = cx + cy*i, each stored as two f64 numbers.
     /// Returns the new z as (zx, zy).
     #[pyfunction]
     fn step(zx: f64, zy: f64, cx: f64, cy: f64) -> (f64, f64) {
@@ -19,7 +19,7 @@ mod mandel_rs {
         (new_zx, new_zy)
     }
 
-    /// Number of steps until z gets larger that 2, for the point c = cx + cy*i.
+    /// Number of steps until z gets larger than 2, for the point c = cx + cy*i.
     /// Returns max_iter if z stays small for max_iter steps
     /// (then we count the point as inside the Mandelbrot set).
     #[pyfunction]
@@ -35,8 +35,8 @@ mod mandel_rs {
         n
     }
 
-    /// True if c = cx + cy*i is inside the main cardioid or the period-2 bulb
-    /// These points are in the Mandelbrot set, so their escape count is max_iter
+    /// Same count as escape_count, but returns max_iter at once for points
+    /// inside the main cardioid or the period-2 bulb, without running the loop.
     #[pyfunction]
     fn escape_count_fast(cx: f64, cy: f64, max_iter: u32) -> u32 {
         if in_cardioid_or_bulb(cx, cy) {
@@ -50,7 +50,7 @@ mod mandel_rs {
     const SMOOTH_RADIUS_SQ: f64 = 256.0 * 256.0;
 
     /// A fractional escape count for the point c = cx + cy*i, for colors without bands: n+1- log2(log |z|),
-    /// with n the steps until |z| < 256. Returns max_iter for points that don't escape.
+    /// with n the steps until |z| > 256. Returns max_iter for points that don't escape.
     #[pyfunction]
     fn smooth_count(cx: f64, cy: f64, max_iter: u32) -> f64 {
         if in_cardioid_or_bulb(cx, cy) {
@@ -163,6 +163,44 @@ mod mandel_rs {
         table.into_pyarray(py)
     }
 
+    /// Values for the whole image, computed in parallel on all CPU cores.
+    /// `count` is the function for one point, as in row_counts_with.
+    /// T is the type it returns (u32 or f64).
+    #[allow(clippy::too_many_arguments)]
+    fn image_counts_with<'py, T: Clone + Element>(
+        py: Python<'py>,
+        count: fn(f64, f64, u32) -> T,
+        n_cols: usize,
+        n_rows: usize,
+        x_min: f64,
+        x_max: f64,
+        y_min: f64,
+        y_max: f64,
+        max_iter: u32,
+    ) -> Bound<'py, PyArray2<T>> {
+        // release the GIL while computing: this part uses no Python objects
+        let table = py.detach(|| {
+            // height of one row on the plane
+            let dy = (y_max - y_min) / n_rows as f64;
+            // one task per row: rayon gives the tasks to the CPU cores
+            let rows: Vec<Vec<T>> = (0..n_rows)
+                .into_par_iter()
+                .map(|row| {
+                    // start at the top (y_max) and go down; + 0.5 = middle of the row
+                    let cy = y_max - (row as f64 + 0.5) * dy;
+                    row_counts_with(count, n_cols, x_min, x_max, cy, max_iter)
+                })
+                .collect();
+            // all rows one after another in one flat list
+            let counts = rows.concat();
+            // the same numbers, seen as a table of n_rows x n_cols
+            Array2::from_shape_vec((n_rows, n_cols), counts)
+                .expect("counts has n_rows * n_cols values")
+        });
+        // GIL is back: now Rust may create Python objects
+        table.into_pyarray(py)
+    }
+
     /// Same as image_counts_array, but the rows are computed in parallel
     /// On all CPU cores (with the Rust library rayon)
     #[allow(clippy::too_many_arguments)]
@@ -177,26 +215,17 @@ mod mandel_rs {
         y_max: f64,
         max_iter: u32,
     ) -> Bound<'py, PyArray2<u32>> {
-        let table = py.detach(|| {
-            // height of one row on the plane
-            let dy = (y_max - y_min) / n_rows as f64;
-            // one task per row: rayon gives the tasks to the CPU cores
-            let rows: Vec<Vec<u32>> = (0..n_rows)
-                .into_par_iter()
-                .map(|row| {
-                    // start at the top (y_max) and go down; + 0.5 = middle of the row
-                    let cy = y_max - (row as f64 + 0.5) * dy;
-                    row_counts(n_cols, x_min, x_max, cy, max_iter)
-                })
-                .collect();
-            // all rows one ofter another in one flat list
-            let counts = rows.concat();
-            // the same numbers, seen as a table of n_rows x n_cols
-            Array2::from_shape_vec((n_rows, n_cols), counts)
-                .expect("counts has n_rows * n_cols values")
-        });
-        // GIL is back: now rust may  create python object
-        table.into_pyarray(py)
+        image_counts_with(
+            py,
+            escape_count,
+            n_cols,
+            n_rows,
+            x_min,
+            x_max,
+            y_min,
+            y_max,
+            max_iter,
+        )
     }
 
     /// Same as image_counts_parallel, but with escape_count_fast: points inside
@@ -213,26 +242,17 @@ mod mandel_rs {
         y_max: f64,
         max_iter: u32,
     ) -> Bound<'py, PyArray2<u32>> {
-        let table = py.detach(|| {
-            // height of one row on the plane
-            let dy = (y_max - y_min) / n_rows as f64;
-            // one task per row: rayon gives the tasks to the CPU cores
-            let rows: Vec<Vec<u32>> = (0..n_rows)
-                .into_par_iter()
-                .map(|row| {
-                    // start at the top (y_max) and go down; + 0.5 = middle of the row
-                    let cy = y_max - (row as f64 + 0.5) * dy;
-                    row_counts_with(escape_count_fast, n_cols, x_min, x_max, cy, max_iter)
-                })
-                .collect();
-            // all rows one ofter another in one flat list
-            let counts = rows.concat();
-            // the same numbers, seen as a table of n_rows x n_cols
-            Array2::from_shape_vec((n_rows, n_cols), counts)
-                .expect("counts has n_rows * n_cols values")
-        });
-        // GIL is back: now rust may create python object
-        table.into_pyarray(py)
+        image_counts_with(
+            py,
+            escape_count_fast,
+            n_cols,
+            n_rows,
+            x_min,
+            x_max,
+            y_min,
+            y_max,
+            max_iter,
+        )
     }
 
     /// Smooth counts (see smooth_count) for the whole image, as a NumPy array of f64, computed on all CPU cores.
@@ -248,27 +268,17 @@ mod mandel_rs {
         y_max: f64,
         max_iter: u32,
     ) -> Bound<'py, PyArray2<f64>> {
-        // release the GIL while computing: this prat uses no [python objects]
-        let table = py.detach(|| {
-            // height of one row on the plane
-            let dy = (y_max - y_min) / n_rows as f64;
-            // one task per row: rayon gives the tasks to the CPU cores
-            let rows: Vec<Vec<f64>> = (0..n_rows)
-                .into_par_iter()
-                .map(|row| {
-                    // start at the top (y_max) and go down; + 0.5 = middle of the row
-                    let cy = y_max - (row as f64 + 0.5) * dy;
-                    row_counts_with(smooth_count, n_cols, x_min, x_max, cy, max_iter)
-                })
-                .collect();
-            // all rows one ofter another in one flat list
-            let values = rows.concat();
-            // the same numbers, seen as a table of n_rows x n_cols
-            Array2::from_shape_vec((n_rows, n_cols), values)
-                .expect("counts has n_rows * n_cols values")
-        });
-        // GIL is back: now rust may create python object
-        table.into_pyarray(py)
+        image_counts_with(
+            py,
+            smooth_count,
+            n_cols,
+            n_rows,
+            x_min,
+            x_max,
+            y_min,
+            y_max,
+            max_iter,
+        )
     }
 
     /// True if c = cx + cy*i is inside the main cardioid or the period-2 bulb

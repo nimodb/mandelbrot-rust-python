@@ -1,0 +1,43 @@
+"""Tests for the command line checks of scripts/draw.py."""
+
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+DRAW = Path(__file__).parent.parent / "scripts" / "draw.py"
+
+
+def run_draw(tmp_path, *options):
+    """Run draw.py with the options and return the finished process."""
+    return subprocess.run(
+        [sys.executable, str(DRAW), "--output", str(tmp_path / "x.png"), *options],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+
+
+@pytest.mark.parametrize(
+    "options, message",
+    [
+        (["--n-cols", "0"], "n-cols must be at least 1"),
+        (["--n-cols", "-5"], "n-cols must be at least 1"),
+        (["--max-iter", "0"], "max-iter must be at least 1"),
+        (["--max-iter", "-1"], "max-iter must be at least 1"),
+    ],
+)
+def test_invalid_size_or_max_iter(tmp_path, options, message):
+    """Stop with a short error message, not a Python traceback."""
+    result = run_draw(tmp_path, *options)
+    assert result.returncode == 2
+    assert message in result.stderr
+    assert "Traceback" not in result.stderr
+
+
+def test_flat_window_still_draws(tmp_path):
+    """A window that is too flat for one row still gives an image."""
+    result = run_draw(tmp_path, "--y-min", "0", "--y-max", "0.001")
+    assert result.returncode == 0, result.stderr
+    assert (tmp_path / "x.png").exists()
