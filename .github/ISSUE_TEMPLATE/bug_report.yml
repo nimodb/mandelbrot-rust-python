@@ -1,0 +1,36 @@
+name: Bug report
+description: Something doesn't work as expected
+labels: ["bug"]
+body:
+  - type: input
+    id: command
+    attributes:
+      label: Command
+      description: The command that you ran
+      placeholder: python scripts/draw.py --smooth
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened?
+      description: If there is an error message, copy it here
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: versions
+    attributes:
+      label: Versions
+      placeholder: |
+        Operating system:
+        Python:
+        Rust:
+        Commit:
+    validations:
+      required: true

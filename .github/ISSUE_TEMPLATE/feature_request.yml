@@ -1,0 +1,25 @@
+name: Feature request
+description: An idea for the project
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Idea
+      description: What should the project do?
+    validations:
+      required: true
+
+  - type: textarea
+    id: useful
+    attributes:
+      label: What is it useful for?
+      description: If it solves a problem, describe the problem here
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Anything else?
+      description: For example other solutions that you thought about, links or images
