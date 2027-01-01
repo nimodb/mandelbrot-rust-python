@@ -80,6 +80,9 @@ if args.n_cols < 1:
     parser.error("n-cols must be at least 1")
 if args.max_iter < 1:
     parser.error("max-iter must be at least 1")
+if args.julia and args.julia[0] ** 2 + args.julia[1] ** 2 > 4:
+    # for a larger c, z can get larger that 2 and still not escape
+    parser.error("julia: c must not be farther than 2 from 0")
 if args.cmap not in matplotlib.colormaps:
     parser.error(
         f"unknown colormap {args.cmap!r}: not a matplotlib colormap "

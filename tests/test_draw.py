@@ -36,6 +36,28 @@ def test_invalid_size_or_max_iter(tmp_path, options, message):
     assert "Traceback" not in result.stderr
 
 
+@pytest.mark.parametrize(
+    "options, message",
+    [
+        (["--julia", "-6", "0"], "c must not be farther than 2 from 0"),
+        (["--julia", "1.5", "1.5"], "c must not be farther than 2 from 0"),
+    ],
+)
+def test_invalid_julia(tmp_path, options, message):
+    """Stop with a clear message when the Julia image would be wrong."""
+    result = run_draw(tmp_path, *options)
+    assert result.returncode == 2
+    assert message in result.stderr
+
+
+def test_julia_draws(tmp_path):
+    """c = -2 is exactly at the limit, so it is still allowed."""
+    result = run_draw(tmp_path, "--julia", "-2", "0", "--n-cols", "20")
+    assert result.returncode == 0, result.stderr
+    # 20 x 20: the default window of --julia is square
+    assert "(20, 20)" in result.stdout
+    assert (tmp_path / "x.png").exists()
+
 def test_flat_window_still_draws(tmp_path):
     """A window that is too flat for one row still gives an image."""
     result = run_draw(tmp_path, "--y-min", "0", "--y-max", "0.001")
