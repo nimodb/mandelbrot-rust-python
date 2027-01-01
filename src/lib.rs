@@ -24,8 +24,16 @@ mod mandel_rs {
     /// (then we count the point as inside the Mandelbrot set).
     #[pyfunction]
     fn escape_count(cx: f64, cy: f64, max_iter: u32) -> u32 {
-        let mut zx = 0.0;
-        let mut zy = 0.0;
+        // Mandelbrot set always starts at z = 0
+        julia_count(0.0, 0.0, cx, cy, max_iter)
+    }
+
+    /// Number of steps until z gets larger than 2, starting at z = zx + zy*i,
+    /// with the fixed number c = cx + cy*i.
+    /// Returns max_iter if z stays small for max_iter steps
+    /// then we count the starting point as inside Julia set of c
+    #[pyfunction]
+    fn julia_count(mut zx: f64, mut zy: f64, cx: f64, cy: f64, max_iter: u32) -> u32 {
         let mut n = 0;
         // |z| > 2 is the same as (zx*zx) + (zy*zy) > 4 (without square root)
         while n < max_iter && (zx * zx) + (zy * zy) <= 4.0 {
@@ -56,8 +64,15 @@ mod mandel_rs {
         if in_cardioid_or_bulb(cx, cy) {
             return max_iter as f64;
         }
-        let mut zx = 0.0;
-        let mut zy = 0.0;
+        // mandelbrot set always starts at z = 0
+        julia_smooth(0.0, 0.0, cx, cy, max_iter)
+    }
+
+    /// A fractional count like smooth_count, but starting at z = zx + zy*i,
+    /// with the fixed number c = cx + cy*i, for smooth colors of a Julia set.
+    /// Returns max_iter for points that don't escape.
+    #[pyfunction]
+    fn julia_smooth(mut zx: f64, mut zy: f64, cx: f64, cy: f64, max_iter: u32) -> f64 {
         let mut n = 0;
         while n < max_iter && (zx * zx) + (zy * zy) <= SMOOTH_RADIUS_SQ {
             (zx, zy) = step(zx, zy, cx, cy);
@@ -80,10 +95,11 @@ mod mandel_rs {
     }
 
     /// Values for one row of n_cols pixels at height cy.
-    /// `count` is the function for one point: escape_count, escape_count_fast or smooth_count.
+    /// `count` computes the value for one pixel, for example escape_count.
+    /// It can also be a closure that captures more values.
     /// T is the type it returns (u32 or f64).
     fn row_counts_with<T>(
-        count: fn(f64, f64, u32) -> T,
+        count: impl Fn(f64, f64, u32) -> T,
         n_cols: usize,
         x_min: f64,
         x_max: f64,
@@ -169,7 +185,7 @@ mod mandel_rs {
     #[allow(clippy::too_many_arguments)]
     fn image_counts_with<'py, T: Clone + Element>(
         py: Python<'py>,
-        count: fn(f64, f64, u32) -> T,
+        count: impl Fn(f64, f64, u32) -> T + Sync,
         n_cols: usize,
         n_rows: usize,
         x_min: f64,
@@ -188,7 +204,7 @@ mod mandel_rs {
                 .map(|row| {
                     // start at the top (y_max) and go down; + 0.5 = middle of the row
                     let cy = y_max - (row as f64 + 0.5) * dy;
-                    row_counts_with(count, n_cols, x_min, x_max, cy, max_iter)
+                    row_counts_with(&count, n_cols, x_min, x_max, cy, max_iter)
                 })
                 .collect();
             // all rows one after another in one flat list
@@ -271,6 +287,65 @@ mod mandel_rs {
         image_counts_with(
             py,
             smooth_count,
+            n_cols,
+            n_rows,
+            x_min,
+            x_max,
+            y_min,
+            y_max,
+            max_iter,
+        )
+    }
+
+    /// Escape counts for the Julia set of c = cx + cy*i, as a NumPy array of u32,
+    /// computed on all CPU cores. Each pixel is the starting point z (see julia_count)
+    #[allow(clippy::too_many_arguments)]
+    #[pyfunction]
+    fn image_julia<'py>(
+        py: Python<'py>,
+        cx: f64,
+        cy: f64,
+        n_cols: usize,
+        n_rows: usize,
+        x_min: f64,
+        x_max: f64,
+        y_min: f64,
+        y_max: f64,
+        max_iter: u32,
+    ) -> Bound<'py, PyArray2<u32>> {
+        image_counts_with(
+            py,
+            // c is the same for all pixel, so the closure captures it
+            |zx, zy, max_iter| julia_count(zx, zy, cx, cy, max_iter),
+            n_cols,
+            n_rows,
+            x_min,
+            x_max,
+            y_min,
+            y_max,
+            max_iter,
+        )
+    }
+
+    /// Smooth counts (see julia_smooth) for the Julia set of c = cx + cy*i,
+    /// as a NumPy array of f64, computed on all CPU cores.
+    #[allow(clippy::too_many_arguments)]
+    #[pyfunction]
+    fn image_julia_smooth<'py>(
+        py: Python<'py>,
+        cx: f64,
+        cy: f64,
+        n_cols: usize,
+        n_rows: usize,
+        x_min: f64,
+        x_max: f64,
+        y_min: f64,
+        y_max: f64,
+        max_iter: u32,
+    ) -> Bound<'py, PyArray2<f64>> {
+        image_counts_with(
+            py,
+            |zx, zy, max_iter| julia_smooth(zx, zy, cx, cy, max_iter),
             n_cols,
             n_rows,
             x_min,
