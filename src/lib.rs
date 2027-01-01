@@ -289,8 +289,9 @@ mod mandel_rs {
             max_iter,
         )
     }
+
     /// Escape counts for the Julia set of c = cx + cy*i, as a NumPy array of u32,
-    /// computed on all CPU cores. Each pixel is the starting point z (see julia_set)
+    /// computed on all CPU cores. Each pixel is the starting point z (see julia_count)
     #[allow(clippy::too_many_arguments)]
     #[pyfunction]
     fn image_julia<'py>(
@@ -307,7 +308,6 @@ mod mandel_rs {
     ) -> Bound<'py, PyArray2<u32>> {
         image_counts_with(
             py,
-            // smooth_count,
             // c is the same for all pixel, so the closure captures it
             |zx, zy, max_iter| julia_count(zx, zy, cx, cy, max_iter),
             n_cols,
