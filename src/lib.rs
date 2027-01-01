@@ -19,6 +19,8 @@ mod mandel_rs {
         (new_zx, new_zy)
     }
 
+    /// Number of steps until z gets larger than 2, for the point c = cx + cy*i.
+    /// Returns max_iter if z stays small for max_iter steps
     /// (then we count the point as inside the Mandelbrot set).
     #[pyfunction]
     fn escape_count(cx: f64, cy: f64, max_iter: u32) -> u32 {
@@ -27,7 +29,7 @@ mod mandel_rs {
     }
 
     /// Number of steps until z gets larger than 2, starting at z = zx + zy*i,
-    /// with the fixed points c = cx + cy*i.
+    /// with the fixed number c = cx + cy*i.
     /// Returns max_iter if z stays small for max_iter steps
     /// then we count the starting point as inside Julia set of c
     #[pyfunction]
