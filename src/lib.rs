@@ -64,8 +64,15 @@ mod mandel_rs {
         if in_cardioid_or_bulb(cx, cy) {
             return max_iter as f64;
         }
-        let mut zx = 0.0;
-        let mut zy = 0.0;
+        // mandelbrot set always starts at z = 0
+        julia_smooth(0.0, 0.0, cx, cy, max_iter)
+    }
+
+    /// A fractional count like smooth_count, but starting at z = zx + zy*i,
+    /// with the fixed number c = cx + cy*i, for smooth colors of a Julia set.
+    /// Returns max_iter for points that don't escape.
+    #[pyfunction]
+    fn julia_smooth(mut zx: f64, mut zy: f64, cx: f64, cy: f64, max_iter: u32) -> f64 {
         let mut n = 0;
         while n < max_iter && (zx * zx) + (zy * zy) <= SMOOTH_RADIUS_SQ {
             (zx, zy) = step(zx, zy, cx, cy);

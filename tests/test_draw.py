@@ -58,6 +58,7 @@ def test_julia_draws(tmp_path):
     assert "(20, 20)" in result.stdout
     assert (tmp_path / "x.png").exists()
 
+
 def test_flat_window_still_draws(tmp_path):
     """A window that is too flat for one row still gives an image."""
     result = run_draw(tmp_path, "--y-min", "0", "--y-max", "0.001")

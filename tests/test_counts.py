@@ -193,6 +193,22 @@ def test_smooth_count(cx, cy, expected):
     assert mandel_rs.smooth_count(cx, cy, 100) == pytest.approx(expected, abs=1e-4)
 
 
+# (zx, zy, cx, cy, expected)
+JULIA_SMOOTH_CASES = [
+    (2.0, 0.0, 0.0, 0.0, 1.5288),  # c = 0: 2 -> 4 -> 16 -> 256 -> 65536
+    (4.0, 0.0, 0.0, 0.0, 0.5288),  # c = 0: one step later, so exactly 1 less
+    (0.0, 1.0, 1.0, 0.0, 4.2956),  # c = 1: i -> 0, then like the Mandelbrot point c = 1
+    (0.5, 0.0, 0.0, 0.0, 100.0),  # c = 0: z gets smaller with each step
+]
+
+
+@pytest.mark.parametrize("zx, zy, cx, cy, expected", JULIA_SMOOTH_CASES)
+def test_julia_smooth(zx, zy, cx, cy, expected):
+    assert mandel_rs.julia_smooth(zx, zy, cx, cy, 100) == pytest.approx(
+        expected, abs=1e-4
+    )
+
+
 def test_image_smooth_not_below_counts():
     counts = mandel_rs.image_counts_fast(200, 192, -2.0, 0.5, -1.2, 1.2, 100)
     smooths = mandel_rs.image_smooth(200, 192, -2.0, 0.5, -1.2, 1.2, 100)
