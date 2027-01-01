@@ -13,13 +13,14 @@
   <sub>Drawn with <code>python scripts/draw.py --smooth</code></sub>
 </p>
 
-Draws the Mandelbrot set. Rust computes how many steps each pixel needs to escape, and Python turns these numbers into an image. The Rust code is a Python module, built with [PyO3](https://pyo3.rs) and [maturin](https://www.maturin.rs).
+Draws the Mandelbrot set and Julia sets. Rust computes how many steps each pixel needs to escape, and Python turns these numbers into an image. The Rust code is a Python module, built with [PyO3](https://pyo3.rs) and [maturin](https://www.maturin.rs).
 
 ## Features
 
 - **Fast.** Rust computes the default 800 × 768 image in about 3 ms on all CPU cores. Pure Python needs about 1.5 s for the same work. With a shortcut for the largest black shapes, Rust needs about 1 ms.
 - **Interactive zoom.** Draw a rectangle with the mouse, and the window shows that part of the set in full detail, down to the limit of `f64` numbers.
 - **Banded or smooth colors.** Any matplotlib colormap, with or without the color bands around the set.
+- **Julia sets.** Choose a number `c` and draw its Julia set with `--julia`.
 - **A fair speed comparison.** The same computation in pure Python, NumPy and Rust, with a benchmark script and the results below.
 - **Tested.** Every pull request runs format and lint checks and the tests on GitHub.
 
@@ -31,11 +32,13 @@ Draws the Mandelbrot set. Rust computes how many steps each pixel needs to escap
   - [Quick start](#quick-start)
   - [Usage](#usage)
     - [Draw an image](#draw-an-image)
+    - [Draw a Julia set](#draw-a-julia-set)
     - [Interactive zoom](#interactive-zoom)
   - [How it works](#how-it-works)
     - [The rule](#the-rule)
     - [From pixels to points](#from-pixels-to-points)
     - [A shortcut for the two largest black shapes](#a-shortcut-for-the-two-largest-black-shapes)
+    - [Julia sets](#julia-sets)
     - [Colors](#colors)
   - [Speed results](#speed-results)
   - [Development](#development)
@@ -101,6 +104,7 @@ This writes `output/mandelbrot.png`, 800 × 768 pixels. The window is the part o
 | `--cmap`             | `magma`                 | Matplotlib colormap, for example `viridis` or `twilight`                        |
 | `--method`           | `fast`                  | Rust function that computes the counts: `lists`, `array`, `parallel` or `fast`  |
 | `--smooth`           | off                     | Colors without bands (see [Colors](#colors)); `--method` is ignored             |
+| `--julia CX CY`      | off                     | Draws the Julia set of `c = CX + CY*i`; `--method` is ignored                   |
 
 A zoom into "seahorse valley":
 
@@ -114,6 +118,16 @@ python scripts/draw.py --x-min -0.8 --x-max -0.7 --y-min 0.05 --y-max 0.15 --max
 
 > [!TIP]
 > When you zoom in, raise `--max-iter`. Near the edge of the set, points need more steps before they escape. With too few steps, they are drawn black, as if they were inside the set.
+
+### Draw a Julia set
+
+```bash
+python scripts/draw.py --julia -0.8 0.156 --max-iter 500 --smooth --x-min -1.65 --x-max 1.65 --y-min -1.1 --y-max 1.1
+```
+
+(image)
+
+With `--julia`, the default window goes from -2 to 2 in both directions, and the default file is `output/julia.png`. `c` must not be farther than 2 from 0. Other values to try: `-0.4 0.6`, `0.285 0.01` and `-0.70176 -0.3842`.
 
 ### Interactive zoom
 
@@ -178,6 +192,12 @@ bulb:     inside if (cx + 1)*(cx + 1) + cy*cy <= 1/16
 ```
 
 `image_counts_fast` runs this test first and returns `max_iter` at once for points inside a shape. For all other points it runs the loop as before.
+
+### Julia sets
+
+A Julia set uses the same rule `z = z*z + c`, but `c` is the same for the whole image, and `z` starts at the point of the pixel. Each `c` gives a different picture. If `c` is inside the Mandelbrot set, its Julia set is one connected shape. If `c` is outside, the Julia set falls apart into separate points.
+
+The limit `|z| > 2` is only correct if `c` is not farther than 2 from 0. For example, with `c = -6` the point `z = 3` stays at 3 forever, because `9 - 6 = 3`. So `draw.py` doesn't accept such a `c`.
 
 ### Colors
 
@@ -251,6 +271,10 @@ GitHub Actions runs on every pull request and every push to `main`, on a fresh U
 | `image_counts_parallel(...)` | The same array, with the rows computed in parallel on all CPU cores |
 | `image_counts_fast(...)` | The same array, with `escape_count_fast` for each pixel; used by `draw.py` and `zoom.py` |
 | `image_smooth(...)` | `smooth_count` for the whole image, as a NumPy array of `float64`, on all CPU cores |
+| `julia_count(zx, zy, cx, cy, max_iter)` | The escape count for the starting point `z = zx + zy*i` with a fixed `c` |
+| `julia_smooth(zx, zy, cx, cy, max_iter)` | The fractional count for the same point |
+| `image_julia(cx, cy, ...)` | `julia_count` for the whole image, as a NumPy array of `uint32`, on all CPU cores |
+| `image_julia_smooth(cx, cy, ...)` | `julia_smooth` for the whole image, as a NumPy array of `float64`, on all CPU cores |
 
 `(...)` stands for the same seven arguments as `image_counts`. The five image functions release Python's GIL while they compute, so other Python threads can run at the same time.
 
