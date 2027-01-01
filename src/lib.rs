@@ -86,10 +86,11 @@ mod mandel_rs {
     }
 
     /// Values for one row of n_cols pixels at height cy.
-    /// `count` is the function for one point: escape_count, escape_count_fast or smooth_count.
+    /// `count` computes the value for one pixel, for example escape_count.
+    /// It can also be a closure that captures more values.
     /// T is the type it returns (u32 or f64).
     fn row_counts_with<T>(
-        count: fn(f64, f64, u32) -> T,
+        count: impl Fn(f64, f64, u32) -> T,
         n_cols: usize,
         x_min: f64,
         x_max: f64,
@@ -175,7 +176,7 @@ mod mandel_rs {
     #[allow(clippy::too_many_arguments)]
     fn image_counts_with<'py, T: Clone + Element>(
         py: Python<'py>,
-        count: fn(f64, f64, u32) -> T,
+        count: impl Fn(f64, f64, u32) -> T + Sync,
         n_cols: usize,
         n_rows: usize,
         x_min: f64,
@@ -194,7 +195,7 @@ mod mandel_rs {
                 .map(|row| {
                     // start at the top (y_max) and go down; + 0.5 = middle of the row
                     let cy = y_max - (row as f64 + 0.5) * dy;
-                    row_counts_with(count, n_cols, x_min, x_max, cy, max_iter)
+                    row_counts_with(&count, n_cols, x_min, x_max, cy, max_iter)
                 })
                 .collect();
             // all rows one after another in one flat list
