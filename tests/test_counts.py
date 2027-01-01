@@ -48,6 +48,20 @@ def test_julia_count(zx, zy, cx, cy, expected):
     assert mandel_rs.julia_count(zx, zy, cx, cy, 100) == expected
 
 
+# c = i; the pixel centers are -1, 0, 1 (left to right) and 1, 0, -1 (top to bottom)
+EXPECTED_JULIA_3X3 = [
+    [100, 100, 1],
+    [2, 100, 2],
+    [1, 100, 100],
+]
+
+
+def test_image_julia_3x3():
+    counts = mandel_rs.image_julia(0.0, 1.0, 3, 3, -1.5, 1.5, -1.5, 1.5, 100)
+    assert np.array_equal(counts, EXPECTED_JULIA_3X3)
+    assert counts.dtype == np.uint32
+
+
 EXPECTED_4X3 = [
     [3, 3, 6, 5],
     [100, 100, 100, 100],

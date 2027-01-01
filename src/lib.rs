@@ -287,6 +287,36 @@ mod mandel_rs {
             max_iter,
         )
     }
+    /// Escape counts for the Julia set of c = cx + cy*i, as a NumPy array of u32,
+    /// computed on all CPU cores. Each pixel is the starting point z (see julia_set)
+    #[allow(clippy::too_many_arguments)]
+    #[pyfunction]
+    fn image_julia<'py>(
+        py: Python<'py>,
+        cx: f64,
+        cy: f64,
+        n_cols: usize,
+        n_rows: usize,
+        x_min: f64,
+        x_max: f64,
+        y_min: f64,
+        y_max: f64,
+        max_iter: u32,
+    ) -> Bound<'py, PyArray2<u32>> {
+        image_counts_with(
+            py,
+            // smooth_count,
+            // c is the same for all pixel, so the closure captures it
+            |zx, zy, max_iter| julia_count(zx, zy, cx, cy, max_iter),
+            n_cols,
+            n_rows,
+            x_min,
+            x_max,
+            y_min,
+            y_max,
+            max_iter,
+        )
+    }
 
     /// True if c = cx + cy*i is inside the main cardioid or the period-2 bulb
     /// These points are in the Mandelbrot set, so their escape count is max_iter
