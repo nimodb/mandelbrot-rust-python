@@ -59,6 +59,13 @@ def test_julia_draws(tmp_path):
     assert (tmp_path / "x.png").exists()
 
 
+def test_julia_smooth_draws(tmp_path):
+    """--julia and --smooth work together: the counts are fractional numbers."""
+    result = run_draw(tmp_path, "--julia", "0", "1", "--smooth", "--n-cols", "20")
+    assert result.returncode == 0, result.stderr
+    assert "float64" in result.stdout
+
+
 def test_flat_window_still_draws(tmp_path):
     """A window that is too flat for one row still gives an image."""
     result = run_draw(tmp_path, "--y-min", "0", "--y-max", "0.001")

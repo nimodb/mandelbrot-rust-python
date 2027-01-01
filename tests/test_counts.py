@@ -209,6 +209,17 @@ def test_julia_smooth(zx, zy, cx, cy, expected):
     )
 
 
+def test_image_julia_smooth_3x3():
+    # same window as EXPECTED_JULIA_3X3, so the pixel centers are -1, 0 and 1
+    smooths = mandel_rs.image_julia_smooth(0.0, 1.0, 3, 3, -1.5, 1.5, -1.5, 1.5, 100)
+    expected = [
+        [mandel_rs.julia_smooth(zx, zy, 0.0, 1.0, 100) for zx in (-1.0, 0.0, 1.0)]
+        for zy in (1.0, 0.0, -1.0)
+    ]
+    assert np.array_equal(smooths, expected)
+    assert smooths.dtype == np.float64
+
+
 def test_image_smooth_not_below_counts():
     counts = mandel_rs.image_counts_fast(200, 192, -2.0, 0.5, -1.2, 1.2, 100)
     smooths = mandel_rs.image_smooth(200, 192, -2.0, 0.5, -1.2, 1.2, 100)
