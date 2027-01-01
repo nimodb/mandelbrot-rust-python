@@ -58,7 +58,22 @@ parser.add_argument(
     action="store_true",
     help="smooth colors without bands (uses image_smooth); --method is ignored",
 )
+parser.add_argument(
+    "--julia",
+    type=float,
+    nargs=2,
+    metavar=("CX", "CY"),
+    help="draw the Julia set of c = CX + CY*i; --method is ignored",
+)
 args = parser.parse_args()
+if args.julia:
+    # a Julia set is symmetric around 0, so it needs another default window;
+    # parse again, so that options given by the user still win
+    parser.set_defaults(
+        x_min=-2.0, x_max=2.0, y_min=-2.0, y_max=2.0, output=Path("output/julia.png")
+    )
+    args = parser.parse_args()
+
 if args.x_min >= args.x_max or args.y_min >= args.y_max:
     parser.error("x-min must be smaller than x-max, and y-min smaller than y-max")
 if args.n_cols < 1:
@@ -78,7 +93,18 @@ n_rows = max(
     1, round(args.n_cols * (args.y_max - args.y_min) / (args.x_max - args.x_min))
 )
 
-if args.smooth:
+if args.julia:
+    image = mandel_rs.image_julia(
+        *args.julia,
+        args.n_cols,
+        n_rows,
+        args.x_min,
+        args.x_max,
+        args.y_min,
+        args.y_max,
+        args.max_iter,
+    )
+elif args.smooth:
     # fractional counts (f64), for colors without bands
     image = mandel_rs.image_smooth(
         args.n_cols,
