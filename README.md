@@ -125,7 +125,9 @@ python scripts/draw.py --x-min -0.8 --x-max -0.7 --y-min 0.05 --y-max 0.15 --max
 python scripts/draw.py --julia -0.8 0.156 --max-iter 500 --smooth --x-min -1.65 --x-max 1.65 --y-min -1.1 --y-max 1.1
 ```
 
-(image)
+<p align="center">
+  <img src="docs/julia.png" width="500" alt="Julia set of c = -0.8 + 0.156i">
+</p>
 
 With `--julia`, the default window goes from -2 to 2 in both directions, and the default file is `output/julia.png`. `c` must not be farther than 2 from 0. Other values to try: `-0.4 0.6`, `0.285 0.01` and `-0.70176 -0.3842`.
 
@@ -276,7 +278,7 @@ GitHub Actions runs on every pull request and every push to `main`, on a fresh U
 | `image_julia(cx, cy, ...)` | `julia_count` for the whole image, as a NumPy array of `uint32`, on all CPU cores |
 | `image_julia_smooth(cx, cy, ...)` | `julia_smooth` for the whole image, as a NumPy array of `float64`, on all CPU cores |
 
-`(...)` stands for the same seven arguments as `image_counts`. The five image functions release Python's GIL while they compute, so other Python threads can run at the same time.
+`(...)` stands for the same seven arguments as `image_counts`. The seven image functions release Python's GIL while they compute, so other Python threads can run at the same time.
 
 </details>
 
