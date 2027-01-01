@@ -32,6 +32,22 @@ def test_escape_count(cx, cy, expected):
     assert mandel_rs.escape_count(cx, cy, 100) == expected
 
 
+# (zx, zy, cx, cy, expected)
+JULIA_CASES = [
+    (1.0, 0.0, 0.0, 1.0, 2),  # c = i: 1 -> 1+i -> 3i
+    (3.0, 0.0, 0.0, 1.0, 0),  # c = i: z = 3 is already larger than 2
+    (0.0, 1.0, 1.0, 0.0, 4),  # c = 1: i -> 0 -> 1 -> 2 -> 5
+    (2.0, 0.0, 0.0, 0.0, 1),  # c = 0: 2 -> 4
+    (0.5, 0.0, 0.0, 0.0, 100),  # c = 0: z gets smaller with each step
+    (0.0, 0.0, -1.0, 0.0, 100),  # c = -1: 0 -> -1 -> 0 -> ...
+]
+
+
+@pytest.mark.parametrize("zx, zy, cx, cy, expected", JULIA_CASES)
+def test_julia_count(zx, zy, cx, cy, expected):
+    assert mandel_rs.julia_count(zx, zy, cx, cy, 100) == expected
+
+
 EXPECTED_4X3 = [
     [3, 3, 6, 5],
     [100, 100, 100, 100],
